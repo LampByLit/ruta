@@ -121,19 +121,19 @@
   }
 }
 
-/* Rider app. Ink is #47404a, the filled action is #ecfc03, type is Inter.
+/* Rider app. Ink is #3d0011, the filled action is #eeff00, type is Inter.
    Motion eases out under 300ms. */
 @theme {
-  --color-tide: #47404a;
+  --color-tide: #3d0011;
   --color-tide-deep: #322c34;
   --color-tide-soft: #f3f1f4;
-  --color-ruta: #ecfc03;
-  --color-ink: #47404a;
+  --color-ruta: #eeff00;
+  --color-ink: #3d0011;
   --color-ink-2: #5c5560;
   --color-ink-3: #7a7380;
   --color-paper: #f8f9fa;
   --color-rule: #e6e4e8;
-  --color-signal: #47404a;
+  --color-signal: #3d0011;
   --color-alert: #b42318;
   --font-display: var(--font-inter), system-ui, sans-serif;
   --font-body: var(--font-inter), system-ui, sans-serif;
@@ -178,15 +178,15 @@ html:has(.rider.fixed) { overflow: hidden; overscroll-behavior: none; }
 }
 
 /* Map marks: your teal location dot, a ringed pickup, an amber drop-off pin. */
-.rider-marker-user { width: 44px; height: 44px; border-radius: 9999px; background: rgba(71, 64, 74, 0.16); display: grid; place-items: center; }
-.rider-marker-user > span { width: 14px; height: 14px; border-radius: 9999px; background: #47404a; box-shadow: 0 0 0 3px #fff, 0 1px 4px rgba(71, 64, 74, 0.35); }
-.rider-marker-pickup { position: relative; width: 22px; height: 22px; border-radius: 9999px; background: #fff; display: grid; place-items: center; box-shadow: 0 0 0 1px rgba(71, 64, 74, 0.08), 0 2px 6px rgba(71, 64, 74, 0.3); }
-.rider-marker-pickup > span { width: 10px; height: 10px; border-radius: 9999px; background: #47404a; }
-.rider-marker-pickup.is-pulsing::before { content: ''; position: absolute; inset: -22px; border-radius: 9999px; background: rgba(236, 252, 3, 0.55); animation: rider-ping 1.8s cubic-bezier(0, 0, 0.2, 1) infinite; }
+.rider-marker-user { width: 44px; height: 44px; border-radius: 9999px; background: rgba(61, 0, 17, 0.16); display: grid; place-items: center; }
+.rider-marker-user > span { width: 14px; height: 14px; border-radius: 9999px; background: #3d0011; box-shadow: 0 0 0 3px #fff, 0 1px 4px rgba(61, 0, 17, 0.35); }
+.rider-marker-pickup { position: relative; width: 22px; height: 22px; border-radius: 9999px; background: #fff; display: grid; place-items: center; box-shadow: 0 0 0 1px rgba(61, 0, 17, 0.08), 0 2px 6px rgba(61, 0, 17, 0.3); }
+.rider-marker-pickup > span { width: 10px; height: 10px; border-radius: 9999px; background: #3d0011; }
+.rider-marker-pickup.is-pulsing::before { content: ''; position: absolute; inset: -22px; border-radius: 9999px; background: rgba(238, 255, 0, 0.55); animation: rider-ping 1.8s cubic-bezier(0, 0, 0.2, 1) infinite; }
 @keyframes rider-ping { from { transform: scale(0.3); opacity: 1; } to { transform: scale(1.4); opacity: 0; } }
 .rider-marker-dropoff { width: 34px; height: 40px; display: grid; place-items: start center; }
-.rider-marker-dropoff > span { margin-top: 3px; width: 26px; height: 26px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); background: #ecfc03; display: grid; place-items: center; box-shadow: 0 0 0 2px #47404a, 0 2px 6px rgba(71, 64, 74, 0.3); }
-.rider-marker-dropoff > span > span { width: 9px; height: 9px; border-radius: 9999px; background: #47404a; }
+.rider-marker-dropoff > span { margin-top: 3px; width: 26px; height: 26px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); background: #eeff00; display: grid; place-items: center; box-shadow: 0 0 0 2px #3d0011, 0 2px 6px rgba(61, 0, 17, 0.3); }
+.rider-marker-dropoff > span > span { width: 9px; height: 9px; border-radius: 9999px; background: #3d0011; }
 @media (prefers-reduced-motion: reduce) { .rider-marker-pickup.is-pulsing::before { animation: none; opacity: 0.4; } }
 
 /* OpenStreetMap attribution stays readable and rises above the sheet. */

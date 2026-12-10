@@ -1,11 +1,5 @@
-/** Setup is still open until somebody has a phone. The email admin from before PIN login does not count. */
-export async function phoneAccountCount(prisma: { user: { count: Function } }): Promise<number> {
-  return prisma.user.count({ where: { phone: { not: null } } })
-}
-
-/** Drop leftover accounts that cannot sign in, and only when no phone account exists yet. */
-export async function discardPhonelessAccounts(prisma: { user: { count: Function; deleteMany: Function } }): Promise<boolean> {
-  if (await phoneAccountCount(prisma) > 0) return false
-  await prisma.user.deleteMany({ where: { OR: [{ phone: null }, { phone: '' }] } })
-  return true
+/** Setup is open only while nobody has an account. An admin with a phone closes it for good.
+ * Accounts are never deleted to open the create-admin page again. */
+export async function adminSetupOpen(prisma: { user: { count: Function } }): Promise<boolean> {
+  return (await prisma.user.count()) === 0
 }

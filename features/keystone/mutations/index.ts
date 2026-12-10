@@ -1,6 +1,6 @@
 import { fleetBranding, saveFleetBranding } from './fleetBranding'
 import { mergeSchemas } from '@graphql-tools/schema'
-import type { GraphQLSchema } from 'graphql'
+import { GraphQLError, type GraphQLSchema } from 'graphql'
 import { hasAnyFleetScope, humanSessionId } from '../access'
 import redirectToInit from './redirectToInit'
 import { dateTimeFieldResolvers } from '../domain/dateTimeFields'
@@ -27,7 +27,7 @@ import { dispatchCandidatePage } from './dispatchCandidates'
 import { addDriverTimeOff, addFleetMember, confirmManualPayment, confirmManualRefund, moderateReview, removeDriverTimeOff, updateFleetMember, updateSafetyIncident, updateSupportCase } from './fleetOperations'
 import { addComplianceDocument, addFleetDriver, addFleetVehicle, assignVehicleDrivers, createFareRule, createFleet, createRideService, createServiceArea, reviewComplianceDocument, reviewDriver, reviewVehicle, setDriverAvailability, setDriverOnline } from './fleetSetup'
 import { canonicalPhone, pinLocked, recordPinAttempt } from '../domain/pinGate'
-import { discardPhonelessAccounts } from '../domain/freshAdmin'
+import { adminSetupOpen } from '../domain/freshAdmin'
 
 const graphql = String.raw
 
@@ -174,7 +174,7 @@ export function extendGraphqlSchema(baseSchema: GraphQLSchema) {
   if (createInitial?.resolve) {
     const originalInit = createInitial.resolve
     createInitial.resolve = async (root, args, context, info) => {
-      await discardPhonelessAccounts(context.prisma)
+      if (!(await adminSetupOpen(context.prisma))) throw new GraphQLError('An admin already exists.')
       return originalInit(root, args, context, info)
     }
   }

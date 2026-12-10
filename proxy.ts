@@ -11,7 +11,7 @@ export async function proxy(request: NextRequest) {
   // Get authenticated user once
   const { user, redirectToInit } = await getAuthenticatedUser(request);
 
-  // If redirectToInit is true (no users exist) and user is on storefront, redirect to dashboard init
+  // If redirectToInit is true (no account exists yet) and the visitor is on the storefront, send them to create the admin
   if (redirectToInit && !isDashboardRoute(request.nextUrl.pathname, "init")) {
     return NextResponse.redirect(new URL(`${dashboardPath}/init`, request.url));
   }

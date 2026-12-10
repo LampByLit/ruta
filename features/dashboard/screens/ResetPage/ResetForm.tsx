@@ -68,7 +68,7 @@ async function formAction(
   // Convert the result to match ActionState shape
   return {
     message: ('message' in result ? result.message : null) ?? null,
-    success: ('success' in result ? result.success : null) ?? null,
+    success: ('success' in result && typeof result.success === 'string' ? result.success : null) ?? null,
     formData: result.formData
   };
 }

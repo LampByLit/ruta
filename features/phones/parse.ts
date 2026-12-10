@@ -16,13 +16,26 @@ export function isLoginPhone(value: string): boolean {
   return /^\+1[2-9]\d{2}[2-9]\d{6}$/.test(value) || /^\+519\d{8}$/.test(value)
 }
 
-/** The value stored on User.phone. A leading +1 or +51 selects the country when the form did not. */
+/** Which country a typed number belongs to, before it is fully valid. +1 is the US and Canada. */
+export function phoneCountry(input: string): PhoneCountry | null {
+  const trimmed = input.trim()
+  if (!trimmed) return null
+  if (trimmed.startsWith('+51')) return 'PE'
+  if (trimmed.startsWith('+1')) return 'US'
+  const digits = trimmed.replace(/\D/g, '')
+  if ((digits.length === 9 && digits.startsWith('9')) || (digits.length === 10 && digits.startsWith('09'))) return 'PE'
+  if (digits.length === 11 && digits.startsWith('51')) return 'PE'
+  if (digits.length === 10 || (digits.length === 11 && digits.startsWith('1'))) return 'US'
+  return null
+}
+
+/** The value stored on User.phone. A leading +1 or +51 wins; otherwise the digits pick the country. */
 export function canonicalPhone(input: string, country?: PhoneCountry | null): string | null {
   const trimmed = input.trim()
   const fromPrefix: PhoneCountry | null = trimmed.startsWith('+51') ? 'PE' : trimmed.startsWith('+1') ? 'US' : null
-  const chosen = fromPrefix || country
+  const chosen = fromPrefix || country || phoneCountry(trimmed)
   if (!chosen) return null
-  const phone = toE164(trimmed, chosen)
+  const phone = toE164(trimmed, chosen === 'CA' ? 'US' : chosen)
   return phone && isLoginPhone(phone) ? phone : null
 }
 

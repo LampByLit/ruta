@@ -21,8 +21,13 @@ export function canUseDashboardNav(user: SidebarUser) {
   return user?.role?.canAccessDashboard !== false
 }
 
+/** A driver account with no dashboard role. They see My driving and nothing else. */
+export function isDriverDesk(user: SidebarUser) {
+  return user?.capabilities?.driver === true && user?.role?.canAccessDashboard !== true
+}
+
 export function visibleSidebarLists<T extends SidebarList>(lists: T[], user: SidebarUser): T[] {
-  if (!canUseDashboardNav(user)) return []
+  if (isDriverDesk(user) || !canUseDashboardNav(user)) return []
   return lists.filter((list) => !list.isHidden)
 }
 
@@ -35,6 +40,7 @@ export function visiblePlatformItems<T extends { href: string }>(
   lists: SidebarList[],
   user: SidebarUser
 ): T[] {
+  if (isDriverDesk(user)) return items.filter((item) => item.href.split('/platform/')[1]?.split(/[/?#]/)[0] === 'my-driving')
   if (!canUseDashboardNav(user)) return []
   const hiddenPaths = new Set(lists.filter((list) => list.isHidden).map((list) => list.path))
   return items.filter((item) => {

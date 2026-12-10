@@ -80,15 +80,20 @@ function middlewareRun({ pathname, user = null, env = {} }) {
   return handleDashboardRoutes({ nextUrl: new URL(url), url }, user, false);
 }
 
-test('sign-up is reachable only when public sign-up is open; reset matches only its own route', async () => {
-  assert.deepEqual(await middlewareRun({ pathname: '/dashboard/signup', env: { PUBLIC_SIGNUPS_ALLOWED: 'true' } }), { next: true });
-  assert.deepEqual(await middlewareRun({ pathname: '/dashboard/signup' }), { redirect: '/dashboard/signin' });
+test('driver signup stays open, and a driver who is not an admin only reaches My driving', async () => {
+  assert.deepEqual(await middlewareRun({ pathname: '/dashboard/signup' }), { next: true });
   assert.deepEqual(await middlewareRun({ pathname: '/dashboard/reset' }), { next: true });
   assert.deepEqual(await middlewareRun({ pathname: '/dashboard/resets' }), { redirect: '/dashboard/signin' });
   const staff = { id: '1', role: { canAccessDashboard: true } };
-  assert.deepEqual(await middlewareRun({ pathname: '/dashboard/signup', user: staff, env: { PUBLIC_SIGNUPS_ALLOWED: 'true' } }), { redirect: '/dashboard' });
+  assert.deepEqual(await middlewareRun({ pathname: '/dashboard/signup', user: staff }), { redirect: '/dashboard' });
   const customer = { id: '2', role: { canAccessDashboard: false } };
   assert.deepEqual(await middlewareRun({ pathname: '/dashboard/no-access', user: customer }), { next: true });
+  assert.deepEqual(await middlewareRun({ pathname: '/dashboard', user: customer }), { redirect: '/dashboard/no-access' });
+  const driver = { id: '3', role: null, driver: true };
+  assert.deepEqual(await middlewareRun({ pathname: '/dashboard', user: driver }), { redirect: '/dashboard/platform/my-driving' });
+  assert.deepEqual(await middlewareRun({ pathname: '/dashboard/no-access', user: driver }), { redirect: '/dashboard/platform/my-driving' });
+  assert.deepEqual(await middlewareRun({ pathname: '/dashboard/platform/finance', user: driver }), { redirect: '/dashboard/platform/my-driving' });
+  assert.deepEqual(await middlewareRun({ pathname: '/dashboard/platform/my-driving', user: driver }), { next: true });
 
   const flow = sandbox({ env: { PUBLIC_SIGNUPS_ALLOWED: 'false' } }).load('features/dashboard/lib/authFlow.ts');
   assert.equal(flow.publicSignUpsAllowed(), false);
@@ -128,6 +133,7 @@ function authActions({ env = {}, response }) {
 function form() {
   const data = new FormData();
   data.set('email', 'owner@example.invalid'); data.set('password', 'short'); data.set('name', 'Owner');
+  data.set('phone', '4155552671'); data.set('pin', '123456');
   return data;
 }
 
@@ -165,6 +171,10 @@ test('sidebar shows only lists and platform pages the session can see', () => {
   assert.equal(access.visibleSidebarLists(lists, customer).length, 0);
   assert.equal(access.visiblePlatformItems(items, lists, customer).length, 0);
   assert.equal(access.visibleSidebarLists(lists, null).length, 1);
+  const driver = { role: null, capabilities: { driver: true } };
+  const driving = [{ href: '/dashboard/platform/dispatch' }, { href: '/dashboard/platform/my-driving' }, { href: '/dashboard/platform/finance' }];
+  assert.deepEqual(plain(access.visiblePlatformItems(driving, lists, driver)).map(item => item.href.split('/').pop()), ['my-driving']);
+  assert.equal(access.visibleSidebarLists(lists, driver).length, 0);
 });
 
 test('sidebar hides platform pages the person holds no fleet capability for', () => {

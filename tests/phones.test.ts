@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { isLoginPhone, toE164 } from '../features/phones/parse'
+import { canonicalPhone, isLoginPhone, phoneCountry, toE164 } from '../features/phones/parse'
 import { nextPinState, PIN_ATTEMPTS } from '../features/keystone/domain/pinGate'
 import { adminSetupOpen } from '../features/keystone/domain/freshAdmin'
 
@@ -19,6 +19,20 @@ test('Peru mobiles become +51', () => {
   assert.equal(toE164('987 654 321', 'PE'), '+51987654321')
   assert.equal(toE164('+51 987 654 321', 'PE'), '+51987654321')
   assert.equal(toE164('0987654321', 'PE'), '+51987654321')
+})
+
+test('the digits pick the country when no dropdown is set', () => {
+  assert.equal(phoneCountry('4155552671'), 'US')
+  assert.equal(canonicalPhone('4155552671'), '+14155552671')
+  assert.equal(phoneCountry('6045550134'), 'US')
+  assert.equal(canonicalPhone('+1 604 555 0134'), '+16045550134')
+  assert.equal(phoneCountry('987654321'), 'PE')
+  assert.equal(canonicalPhone('987654321'), '+51987654321')
+  assert.equal(canonicalPhone('+51 987 654 321'), '+51987654321')
+  assert.equal(phoneCountry('5105551234'), 'US')
+  assert.equal(canonicalPhone('5105551234'), '+15105551234')
+  assert.equal(phoneCountry(''), null)
+  assert.equal(canonicalPhone('555'), null)
 })
 
 test('a Peru landline is not accepted as a mobile', () => {

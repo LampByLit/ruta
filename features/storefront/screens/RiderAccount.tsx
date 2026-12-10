@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useI18n } from '@/features/i18n/locale'
-import { canonicalPhone, type PhoneCountry } from '@/features/phones/parse'
+import { canonicalPhone } from '@/features/phones/parse'
+import { CountryLine } from '@/features/phones/CountryLine'
 import { gql, whoAmI, type Identity } from '../lib/api'
 import { RiderPage } from '../components/RiderPage'
 import { Button, ButtonLink, Icon, Spinner } from '../components/ui'
@@ -21,6 +22,7 @@ export default function RiderAccount({ register = false }: { register?: boolean 
   const inFlight = useRef(false)
   const saved = useSavedCard(Boolean(identity))
   const [cardNotice, setCardNotice] = useState('')
+  const [phone, setPhone] = useState('')
   useEffect(() => {
     if (!identity) return
     void finishCardSetup().then(result => { if (result) { setCardNotice(result.message); saved.reload() } })
@@ -41,9 +43,7 @@ export default function RiderAccount({ register = false }: { register?: boolean 
     if (inFlight.current) return
     const form = event.currentTarget
     const values = new FormData(form)
-    const country = String(values.get('country') || '')
-    const chosen: PhoneCountry | null = country === 'PE' ? 'PE' : country === 'US' ? 'US' : null
-    const phone = canonicalPhone(String(values.get('phone') || ''), chosen)
+    const phone = canonicalPhone(String(values.get('phone') || ''))
     const pin = String(values.get('pin') || '')
     inFlight.current = true; setBusy(true); setError('')
     try {
@@ -77,25 +77,17 @@ export default function RiderAccount({ register = false }: { register?: boolean 
     <form className="mt-6 space-y-3" onSubmit={async event => {
       event.preventDefault()
       const values = new FormData(event.currentTarget)
-      const country = String(values.get('country') || '')
-      const chosen: PhoneCountry | null = country === 'PE' ? 'PE' : country === 'US' ? 'US' : null
-      const phone = canonicalPhone(String(values.get('phone') || ''), chosen)
+      const phoneNumber = canonicalPhone(String(values.get('phone') || ''))
       const pin = String(values.get('pin') || '')
-      if (!phone || !/^\d{6}$/.test(pin)) { setError(t('account.signInFailed')); return }
+      if (!phoneNumber || !/^\d{6}$/.test(pin)) { setError(t('account.signInFailed')); return }
       setBusy(true); setError('')
       try {
-        await gql('mutation($id: ID!, $phone: String!, $password: String!) { updateUser(where: { id: $id }, data: { phone: $phone, password: $password }) { id } }', { id: identity.id, phone, password: pin })
-        setIdentity({ ...identity, phone })
+        await gql('mutation($id: ID!, $phone: String!, $password: String!) { updateUser(where: { id: $id }, data: { phone: $phone, password: $password }) { id } }', { id: identity.id, phone: phoneNumber, password: pin })
+        setIdentity({ ...identity, phone: phoneNumber })
       } catch { setError(t('account.signInFailed')) }
       setBusy(false)
     }}>
-      <label className="block"><span className="mb-1.5 block text-[15px] font-medium">{t('account.country')}</span>
-        <select name="country" defaultValue="US" className="h-14 w-full rounded-[16px] bg-white px-4 text-[16px] ring-1 ring-inset ring-rule">
-          <option value="US">{t('account.countryUs')}</option>
-          <option value="PE">{t('account.countryPe')}</option>
-        </select>
-      </label>
-      <label className="block"><span className="mb-1.5 block text-[15px] font-medium">{t('account.phone')}</span><input name="phone" type="tel" required inputMode="tel" defaultValue={identity.phone || ''} className="h-14 w-full rounded-[16px] bg-white px-4 text-[16px] ring-1 ring-inset ring-rule" /></label>
+      <label className="block"><span className="mb-1.5 block text-[15px] font-medium">{t('account.phone')}</span><input name="phone" type="tel" required inputMode="tel" defaultValue={identity.phone || ''} onChange={event => setPhone(event.target.value)} className="h-14 w-full rounded-[16px] bg-white px-4 text-[16px] ring-1 ring-inset ring-rule" /><CountryLine phone={phone || identity.phone || ''} className="mt-1.5 text-[14px] text-ink-2" /></label>
       <label className="block"><span className="mb-1.5 block text-[15px] font-medium">{t('account.pin')}</span><input name="pin" type="password" required inputMode="numeric" pattern="[0-9]{6}" minLength={6} maxLength={6} className="h-14 w-full rounded-[16px] bg-white px-4 text-[16px] ring-1 ring-inset ring-rule" /></label>
       <Button type="submit" className="w-full" disabled={busy}>{t('account.savePhone')}</Button>
     </form>
@@ -120,13 +112,7 @@ export default function RiderAccount({ register = false }: { register?: boolean 
       : <form onSubmit={submit} className="space-y-3">
         <fieldset disabled={busy} className="space-y-3">
           {register && <label className="block"><span className="mb-1.5 block text-[15px] font-medium">{t('account.name')}</span><input name="name" required maxLength={160} autoComplete="name" className={field} /></label>}
-          <label className="block"><span className="mb-1.5 block text-[15px] font-medium">{t('account.country')}</span>
-            <select name="country" defaultValue="US" className={field}>
-              <option value="US">{t('account.countryUs')}</option>
-              <option value="PE">{t('account.countryPe')}</option>
-            </select>
-          </label>
-          <label className="block"><span className="mb-1.5 block text-[15px] font-medium">{t('account.phone')}</span><input name="phone" type="tel" required autoComplete="username" inputMode="tel" className={field} /></label>
+          <label className="block"><span className="mb-1.5 block text-[15px] font-medium">{t('account.phone')}</span><input name="phone" type="tel" required autoComplete="username" inputMode="tel" value={phone} onChange={event => setPhone(event.target.value)} className={field} /><CountryLine phone={phone} className="mt-1.5 text-[14px] text-ink-2" /></label>
           <label className="block"><span className="mb-1.5 block text-[15px] font-medium">{t('account.pin')}</span><input name="pin" type="password" required inputMode="numeric" autoComplete={register ? 'new-password' : 'current-password'} pattern="[0-9]{6}" minLength={6} maxLength={6} className={field} /></label>
         </fieldset>
         {error && <p role="alert" className="text-[14px] text-alert">{error}</p>}

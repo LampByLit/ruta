@@ -6,18 +6,33 @@ import { redirect } from 'next/navigation';
 import { removeAuthToken } from '@/features/dashboard/lib/cookies';
 import { revalidatePath } from 'next/cache';
 import { PUBLIC_REQUEST_ERROR, safeErrorSummary, sanitizeDashboardRedirect } from '../lib/security';
-import { canonicalPhone, type PhoneCountry } from '@/features/phones/parse';
+import { canonicalPhone } from '@/features/phones/parse';
+import { readLocaleCookie } from '@/features/i18n/cookie';
+import { translate, type Locale, type MessageKey } from '@/features/i18n/messages';
 
 function submittedPhone(formData: FormData) {
-  const country = String(formData.get('country') || '')
-  const chosen: PhoneCountry | null = country === 'PE' ? 'PE' : country === 'US' ? 'US' : null
-  return canonicalPhone(String(formData.get('phone') || ''), chosen)
+  return canonicalPhone(String(formData.get('phone') || ''))
+}
+
+async function uiLocale(): Promise<Locale> {
+  try {
+    const jar = await cookies()
+    return readLocaleCookie(jar.get('ruta-locale')?.value)
+  } catch {
+    return 'en'
+  }
 }
 
 // Legacy storefront callers may pass a password in previous state; never return it.
-type AuthState = { message: string | null; formData: { phone: string; country: string; password?: string } };
-const SIGN_IN_ERROR = 'That phone number and PIN don’t match. Five wrong tries locks the number for 15 minutes.';
+type AuthState = { message: string | null; formData: { phone: string; name?: string; password?: string } };
 const INITIAL_USER_ERROR = 'Unable to create the initial user.';
+const DRIVER_MESSAGE: Record<string, MessageKey> = {
+  DRIVER_NEED_ADMIN: 'auth.needAdmin',
+  DRIVER_NUMBER_TAKEN: 'auth.numberTaken',
+  DRIVER_BAD_INPUT: 'auth.badPhone',
+  DRIVER_NAME: 'auth.badPhone',
+  DRIVER_SIGNED_IN: 'auth.driverFailed',
+}
 
 // keystoneClient errors are already reduced to Keystone's user-facing validation text
 function withReason(base: string, error: string | undefined) {
@@ -25,11 +40,12 @@ function withReason(base: string, error: string | undefined) {
 }
 
 export async function signIn(prevState: AuthState, formData: FormData) {
-  const country = String(formData.get('country') || 'US');
   const phone = submittedPhone(formData);
   const pin = String(formData.get('pin') || formData.get('password') || '');
   const from = sanitizeDashboardRedirect(formData.get('from'));
-  if (!phone || !/^\d{6}$/.test(pin)) return { message: SIGN_IN_ERROR, formData: { phone: String(formData.get('phone') || ''), country } };
+  const kept = { phone: String(formData.get('phone') || '') };
+  const failed = async () => ({ message: translate(await uiLocale(), 'auth.signInFailed'), formData: kept });
+  if (!phone || !/^\d{6}$/.test(pin)) return failed();
 
   try {
     const response = await keystoneClient(`
@@ -42,7 +58,7 @@ export async function signIn(prevState: AuthState, formData: FormData) {
     `, { phone, password: pin });
 
     if (!response.success || response.data?.authenticate?.message || !response.data?.authenticate?.sessionToken) {
-      return { message: SIGN_IN_ERROR, formData: { phone: String(formData.get('phone') || ''), country } };
+      return failed();
     }
 
     const cookieStore = await cookies();
@@ -55,7 +71,7 @@ export async function signIn(prevState: AuthState, formData: FormData) {
     });
   } catch (error) {
     console.error('Sign-in failed:', safeErrorSummary(error));
-    return { message: SIGN_IN_ERROR, formData: { phone: String(formData.get('phone') || ''), country } };
+    return failed();
   }
 
   // Next.js redirects throw; keep this outside the catch.
@@ -63,26 +79,31 @@ export async function signIn(prevState: AuthState, formData: FormData) {
 }
 
 export async function signUp(prevState: AuthState, formData: FormData) {
-  const country = String(formData.get('country') || 'US');
+  const locale = await uiLocale();
   const phone = submittedPhone(formData);
   const pin = String(formData.get('pin') || formData.get('password') || '');
-  const name = String(formData.get('name') || '').trim() || 'Driver';
-  const kept = { phone: String(formData.get('phone') || ''), country };
-  if (!phone || !/^\d{6}$/.test(pin)) return { message: 'Enter a US, Canada, or Peru mobile number and a 6-digit PIN.', formData: kept };
+  const name = String(formData.get('name') || '').trim();
+  const kept = { phone: String(formData.get('phone') || ''), name };
+  if (!name || !phone || !/^\d{6}$/.test(pin)) return { message: translate(locale, 'auth.badPhone'), formData: kept };
   try {
     const response = await keystoneClient(`
-      mutation($phone: String!, $name: String!, $password: String!) {
-        createUser(data: { phone: $phone, name: $name, password: $password }) { id }
+      mutation($name: String!, $phone: String!, $pin: String!) {
+        becomeDriver(name: $name, phone: $phone, pin: $pin)
       }
-    `, { phone, name, password: pin });
-    if (!response.success) {
-      return { message: 'Unable to create an account. Please try again.', formData: kept };
+    `, { name, phone, pin });
+    if (!response.success || !response.data?.becomeDriver) {
+      const key = response.error ? DRIVER_MESSAGE[response.error] : undefined;
+      return { message: translate(locale, key || 'auth.driverFailed'), formData: kept };
     }
   } catch (error) {
-    console.error('Sign-up failed:', safeErrorSummary(error));
-    return { message: 'Unable to create an account. Please try again.', formData: kept };
+    console.error('Driver signup failed:', safeErrorSummary(error));
+    return { message: translate(locale, 'auth.driverFailed'), formData: kept };
   }
-  return signIn({ message: null, formData: kept }, formData);
+  const signedIn = new FormData();
+  signedIn.set('phone', String(formData.get('phone') || ''));
+  signedIn.set('pin', pin);
+  signedIn.set('from', '/dashboard/platform/my-driving');
+  return signIn({ message: null, formData: kept }, signedIn);
 }
 
 export async function signOut() {
@@ -97,15 +118,14 @@ export async function signOut() {
 }
 
 export async function createInitialUser(
-  prevState: { message: string | null; formData: { name: string; phone: string; country: string } },
+  prevState: { message: string | null; formData: { name: string; phone: string } },
   formData: FormData
 ) {
   const name = String(formData.get('name') || '');
-  const country = String(formData.get('country') || 'US');
   const phone = submittedPhone(formData);
   const pin = String(formData.get('pin') || formData.get('password') || '');
-  const kept = { name, phone: String(formData.get('phone') || ''), country };
-  if (!phone || !/^\d{6}$/.test(pin)) return { message: 'Enter a US, Canada, or Peru mobile number and a 6-digit PIN.', formData: kept };
+  const kept = { name, phone: String(formData.get('phone') || '') };
+  if (!phone || !/^\d{6}$/.test(pin)) return { message: translate(await uiLocale(), 'auth.badPhone'), formData: kept };
   try {
     const response = await keystoneClient(`
       mutation($data: CreateInitialUserInput!) {

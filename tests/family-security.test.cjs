@@ -58,6 +58,7 @@ function authSandbox(response, throws = false) {
 function form(from = '/dashboard/orders') {
   const data = new FormData();
   data.set('email', 'test@example.invalid'); data.set('password', 'synthetic-password');
+  data.set('phone', '4155552671'); data.set('pin', '123456');
   data.set('name', 'Test'); data.set('token', 'synthetic-token'); data.set('from', from);
   return data;
 }
@@ -125,7 +126,8 @@ test('all sign-in/sign-up failure branches return email only and plain messages'
       const { auth, logs } = authSandbox(response, throws);
       for (const action of ['signIn', 'signUp']) {
         const state = await auth[action]({ message: null, formData: { email: '' } }, form());
-        assert.deepEqual(plain(state.formData), { email: 'test@example.invalid' });
+        const phone = { phone: '4155552671' };
+        assert.deepEqual(plain(state.formData), action === 'signUp' ? { ...phone, name: 'Test' } : phone);
         assert.doesNotMatch(state.message, /synthetic|SQL|ClientError/);
       }
       assert.doesNotMatch(JSON.stringify(logs), /synthetic/);
@@ -147,7 +149,7 @@ test('initial-user and reset-password states never return passwords or reset tok
   // keystoneClient already reduces internal failures to this fixed text (see shared-dashboard tests)
   const { auth } = authSandbox({ success: false, error: 'Unable to complete the request. Please try again.' });
   const initial = await auth.createInitialUser({}, form());
-  assert.deepEqual(Object.keys(initial.formData).sort(), ['email', 'name']);
+  assert.deepEqual(Object.keys(initial.formData).sort(), ['name', 'phone']);
   for (const mode of ['request', 'reset']) {
     const state = await auth.resetPassword({}, form(), mode);
     assert.deepEqual(Object.keys(state.formData), ['email']);

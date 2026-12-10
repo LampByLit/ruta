@@ -3,7 +3,7 @@ import { NextRequest } from "next/server";
 import { getServerGraphQLTarget } from "@/features/dashboard/lib/getBaseUrl";
 import { GraphQLClient } from 'graphql-request';
 import { safeErrorSummary, sanitizeDashboardRedirect } from './lib/security';
-import { isDashboardRoute, publicSignUpsAllowed } from './lib/authFlow';
+import { isDashboardRoute } from './lib/authFlow';
 
 const basePath = "/dashboard";
 
@@ -55,6 +55,7 @@ export async function getAuthenticatedUser(request: NextRequest) {
           }
         }
       }
+      rideshareCapabilities
       redirectToInit
     }
   `;
@@ -65,13 +66,16 @@ export async function getAuthenticatedUser(request: NextRequest) {
 
   try {
     const client = await createMiddlewareGraphQLClient(headers, request.headers);
-    const data = await client.request(query) as { 
-      authenticatedItem: any; 
-      redirectToInit: boolean 
+    const data = await client.request(query) as {
+      authenticatedItem: any;
+      rideshareCapabilities?: { driver?: boolean };
+      redirectToInit: boolean
     };
-    
+
     return {
-      user: data.authenticatedItem,
+      user: data.authenticatedItem
+        ? { ...data.authenticatedItem, driver: data.rideshareCapabilities?.driver === true }
+        : null,
       redirectToInit: data.redirectToInit
     };
   } catch (error) {
@@ -96,10 +100,12 @@ export async function handleDashboardRoutes(
   
   const isInitRoute = isDashboardRoute(pathname, 'init');
   const isSigninRoute = isDashboardRoute(pathname, 'signin');
-  const isSignupRoute = isDashboardRoute(pathname, 'signup') && publicSignUpsAllowed();
+  const isSignupRoute = isDashboardRoute(pathname, 'signup');
   const isNoAccessRoute = isDashboardRoute(pathname, 'no-access');
   const isResetRoute = isDashboardRoute(pathname, 'reset');
   const fromPath = request.nextUrl.searchParams.get("from");
+  const driverHome = `${basePath}/platform/my-driving`;
+  const isDriverDesk = Boolean(user?.driver) && user?.role?.canAccessDashboard !== true;
 
   // Handle redirectToInit for dashboard routes
   if (redirectToInit) {
@@ -125,10 +131,16 @@ export async function handleDashboardRoutes(
 
   // Handle authenticated users trying to access signin
   if (user && (isSigninRoute || isSignupRoute || isResetRoute)) {
-    if (fromPath && !fromPath.includes("no-access")) {
+    if (fromPath && !fromPath.includes("no-access") && !isDriverDesk) {
       return NextResponse.redirect(new URL(sanitizeDashboardRedirect(fromPath), request.url));
     }
-    return NextResponse.redirect(new URL(basePath, request.url));
+    return NextResponse.redirect(new URL(isDriverDesk ? driverHome : basePath, request.url));
+  }
+
+  // A driver who is not an admin only reaches My driving.
+  if (user && isDriverDesk) {
+    if (pathname === driverHome || pathname.startsWith(`${driverHome}/`)) return NextResponse.next();
+    return NextResponse.redirect(new URL(driverHome, request.url));
   }
 
   // Check role permissions

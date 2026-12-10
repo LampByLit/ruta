@@ -43,7 +43,7 @@ import { OnboardingCards } from '@/features/platform/onboarding/components/Onboa
 import { dismissOnboarding } from '@/features/platform/onboarding/actions/onboarding'
 import { platformNavGroups, platformStandaloneItems, getPlatformNavItemsWithBasePath } from '@/features/platform/lib/navigation'
 import { useDashboard } from '../context/DashboardProvider'
-import { visiblePlatformItems } from '../lib/sidebarAccess'
+import { isDriverDesk, visiblePlatformItems } from '../lib/sidebarAccess'
 
 interface User {
   id: string;
@@ -131,8 +131,7 @@ export function Sidebar({ adminMeta, user, onOpenDialog }: SidebarProps) {
       </SidebarHeader>
 
       <SidebarContent className="no-scrollbar gap-0.5">
-        {/* Dashboard Home Link */}
-        <SidebarGroup>
+        {!isDriverDesk(user) && <SidebarGroup>
           <SidebarMenu>
             <SidebarMenuItem>
               <SidebarMenuButton asChild isActive={isLinkActive('/dashboard')}>
@@ -143,7 +142,7 @@ export function Sidebar({ adminMeta, user, onOpenDialog }: SidebarProps) {
               </SidebarMenuButton>
             </SidebarMenuItem>
           </SidebarMenu>
-        </SidebarGroup>
+        </SidebarGroup>}
 
         {/* Platform Routes */}
         <SidebarGroup>

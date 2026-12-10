@@ -12,13 +12,13 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { createInitialUser, signIn } from "@/features/dashboard/actions";
 import { Logo } from "@/features/dashboard/components/Logo";
+import { CountryLine } from "@/features/phones/CountryLine";
 
 type ActionState = {
   message: string | null;
   formData: {
     name: string;
     phone: string;
-    country: string;
   };
 };
 
@@ -45,12 +45,12 @@ const initialState: ActionState = {
   formData: {
     name: "",
     phone: "",
-    country: "US",
   },
 };
 
 export function InitPage() {
   const [showPassword, setShowPassword] = useState(false);
+  const [phone, setPhone] = useState("");
   const [state, formAction] = useActionState(
     async (prevState: ActionState, formData: FormData) => {
       const result = await createInitialUser(prevState, formData);
@@ -61,7 +61,6 @@ export function InitPage() {
           formData: {
             name: formData.get("name") as string,
             phone: formData.get("phone") as string,
-            country: formData.get("country") as string,
           },
         };
       }
@@ -71,7 +70,6 @@ export function InitPage() {
           message: null,
           formData: {
             phone: formData.get("phone") as string,
-            country: formData.get("country") as string,
           },
         },
         formData
@@ -82,7 +80,6 @@ export function InitPage() {
         formData: {
           name: formData.get("name") as string,
           phone: formData.get("phone") as string,
-          country: formData.get("country") as string,
         },
       };
     },
@@ -122,13 +119,6 @@ export function InitPage() {
             />
           </div>
           <div>
-            <Label htmlFor="country" className="text-sm font-medium text-foreground">Country</Label>
-            <select id="country" name="country" defaultValue={state.formData.country || "US"} className="mt-2 flex h-9 w-full rounded-md border border-input bg-muted/40 px-3 text-sm">
-              <option value="US">United States or Canada</option>
-              <option value="PE">Peru</option>
-            </select>
-          </div>
-          <div>
             <Label
               htmlFor="phone"
               className="text-sm font-medium text-foreground dark:text-foreground"
@@ -144,8 +134,10 @@ export function InitPage() {
               placeholder="415 555 2671"
               className="mt-2 bg-muted/40"
               defaultValue={state.formData.phone}
+              onChange={event => setPhone(event.target.value)}
               required
             />
+            <CountryLine phone={phone || state.formData.phone} className="mt-2 text-sm text-muted-foreground" />
           </div>
           <div>
             <Label

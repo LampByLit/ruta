@@ -254,7 +254,7 @@ export default function RiderApp({ initialRide, initialServiceId }: { initialRid
       <div className="pointer-events-auto">
         {phase === 'choose' || phase === 'pin'
           ? <MapButton aria-label={t('nav.back')} onClick={() => dispatch({ type: 'back' })}><Icon.back className="size-5" /></MapButton>
-          : <Link href="/" aria-label="Ruta" className="press flex h-11 max-w-[60vw] items-center rounded-[14px] bg-[#3d0011] px-3 shadow-[0_1px_0_rgba(61,0,17,0.06),0_6px_16px_-6px_rgba(61,0,17,0.35)] outline-none focus-visible:ring-2 focus-visible:ring-tide">
+          : <Link href="/" aria-label="Ruta" className="press flex h-11 max-w-[60vw] items-center rounded-[14px] bg-white px-3 shadow-[0_1px_0_rgba(61,0,17,0.06),0_6px_16px_-6px_rgba(61,0,17,0.35)] outline-none focus-visible:ring-2 focus-visible:ring-tide">
             <RutaLogo className="h-7" />
           </Link>}
       </div>

@@ -43,7 +43,10 @@ function SubmitButton() {
 export function SignUpForm() {
   const { t } = useI18n();
   const [showPassword, setShowPassword] = useState(false);
-  const [state, formAction] = useActionState(signUp, initialState);
+  const [state, formAction] = useActionState(
+    async (prevState: ActionState, formData: FormData): Promise<ActionState> => signUp(prevState, formData),
+    initialState,
+  );
   const [phone, setPhone] = useState(state.formData.phone);
   useEffect(() => { setPhone(state.formData.phone) }, [state.formData.phone]);
 

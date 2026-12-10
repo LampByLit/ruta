@@ -188,7 +188,7 @@ export function extendGraphqlSchema(baseSchema: GraphQLSchema) {
       if (!phone || !/^\d{6}$/.test(pin)) return failure
       if (await pinLocked(context.prisma, phone)) return failure
       const result = await original(root, { ...args, phone, password: pin }, context, info)
-      await recordPinAttempt(context.prisma, phone, Boolean(result && 'sessionToken' in result && result.sessionToken))
+      await recordPinAttempt(context.prisma, phone, Boolean(typeof result === 'object' && result !== null && 'sessionToken' in result && result.sessionToken))
       return result
     }
   }

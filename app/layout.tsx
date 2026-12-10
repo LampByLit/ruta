@@ -16,8 +16,10 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://rideshare.up.railway.app"),
   title: "Ruta",
   description: "Book a ride.",
+  icons: { icon: [{ url: "/rutaico.png", type: "image/png" }] },
 };
 
 export default async function RootLayout({
@@ -28,9 +30,6 @@ export default async function RootLayout({
   const locale = readLocaleCookie((await cookies()).get("ruta-locale")?.value);
   return (
     <html lang={locale} suppressHydrationWarning>
-      <head>
-        <link href="/favicon.svg" rel="icon" />
-      </head>
       <body className={`${inter.variable} ${geistMono.variable} antialiased`}>
         <LocaleProvider initial={locale}>{children}</LocaleProvider>
       </body>

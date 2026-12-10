@@ -7,7 +7,7 @@ import { gql, QUOTE_FIELDS, SERVICE_FIELDS, whoAmI, type Estimates, type Identit
 import { cityPoint, drivingRoute, locate, placeAt, rememberPlace, useRecentPlaces, type RoutePath } from '../lib/places'
 import { clock, formatMoney, minutes } from '../lib/format'
 import { useI18n } from '@/features/i18n/locale'
-import { storeLogoMark } from '../lib/store-mark'
+import { RutaLogo } from '@/features/brand/marks'
 import { vehicleArt } from '@/features/lib/vehicles'
 import { defaultServiceId, initialFlow, riderFlow } from '../domain/riderFlow'
 import { archiveReceipt, parsePendingRequest, parseRiderReceipt, pendingRequestStorageKey, persistPendingRequest, receiptFromFragment, receiptStorageKey, storedReceipt, type RiderReceipt } from '../domain/riderReceiptStorage'
@@ -254,9 +254,8 @@ export default function RiderApp({ initialRide, initialServiceId }: { initialRid
       <div className="pointer-events-auto">
         {phase === 'choose' || phase === 'pin'
           ? <MapButton aria-label={t('nav.back')} onClick={() => dispatch({ type: 'back' })}><Icon.back className="size-5" /></MapButton>
-          : <Link href="/" aria-label="Ruta" className="press flex h-11 max-w-[60vw] items-center gap-2 rounded-[14px] bg-white pl-2.5 pr-3.5 shadow-[0_1px_0_rgba(71,64,74,0.06),0_6px_16px_-6px_rgba(71,64,74,0.35)] outline-none focus-visible:ring-2 focus-visible:ring-tide">
-            <img alt="" src={`data:image/svg+xml,${encodeURIComponent(storeLogoMark(fleet?.logoIcon))}`} className="h-7 w-6 shrink-0 object-contain" />
-            <span className="display truncate text-[19px] font-bold leading-none">Ruta</span>
+          : <Link href="/" aria-label="Ruta" className="press flex h-11 max-w-[60vw] items-center rounded-[14px] bg-white px-3 shadow-[0_1px_0_rgba(61,0,17,0.06),0_6px_16px_-6px_rgba(61,0,17,0.35)] outline-none focus-visible:ring-2 focus-visible:ring-tide">
+            <RutaLogo className="h-7" />
           </Link>}
       </div>
       <div className="pointer-events-auto"><RiderMenu identity={identity} fleetName={fleetName} /></div>
@@ -331,7 +330,7 @@ export default function RiderApp({ initialRide, initialServiceId }: { initialRid
           return <li key={service.id} className="tile-in" style={{ animationDelay: `${index * 40}ms` }}>
             <button type="button" role="radio" aria-checked={active} disabled={!bookable || phase === 'requesting'} onClick={() => dispatch({ type: 'selectService', serviceId: service.id })}
               className={cx('press flex h-full min-h-[104px] w-full flex-col rounded-[20px] px-3 pb-2.5 pt-2.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-tide focus-visible:ring-offset-2 focus-visible:ring-offset-paper',
-                active ? 'bg-ruta text-ink shadow-[0_8px_20px_-10px_rgba(71,64,74,0.45)]' : 'bg-white text-ink ring-1 ring-inset ring-rule hover:ring-[#d5d2d8]', !bookable && 'opacity-50')}>
+                active ? 'bg-ruta text-ink shadow-[0_8px_20px_-10px_rgba(61,0,17,0.45)]' : 'bg-white text-ink ring-1 ring-inset ring-rule hover:ring-[#d5d2d8]', !bookable && 'opacity-50')}>
               <span className="flex items-start justify-between gap-2">
                 <VehicleArt src={vehicleArt(service.category, { seats: service.passengerCapacity, wheelchair: service.wheelchairAccessible })} className="h-8 w-11" />
                 <span className="display text-[18px] font-bold leading-6 tabular-nums text-ink">{price != null && service.currencyCode ? formatMoney(price, service.currencyCode) : liveEstimates ? '—' : <span className={cx('inline-block h-4 w-12 animate-pulse rounded motion-reduce:animate-none', active ? 'bg-ink/15' : 'bg-tide-soft')} />}</span>

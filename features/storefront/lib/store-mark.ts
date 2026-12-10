@@ -1,8 +1,8 @@
 import { sanitizeStoreLogoSvg } from '../../keystone/utils/storeLogo'
 import { DEFAULT_STORE_LOGO_ICON } from '../../platform/settings/branding/store-logo'
 
-/** The storefront mark, shown beside the fleet name in the header and the footer: the saved icon,
- * or this repo's default icon when none is saved or the saved one is unsafe. Never hidden. */
+/** A safe stored fleet icon, or the old stored default when none is saved.
+ * The public site does not render this. It shows public/ruta.png and public/rutaico.png. */
 export function storeLogoMark(logoIcon: string | null | undefined): string {
   return sanitizeStoreLogoSvg((logoIcon || '').trim()) || sanitizeStoreLogoSvg(DEFAULT_STORE_LOGO_ICON) || ''
 }

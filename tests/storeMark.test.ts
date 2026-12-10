@@ -7,7 +7,7 @@ test('the site shows the Ruta logo and icon files, not the old default mark', as
   const { readFileSync } = await import('node:fs')
   const logo = readFileSync(new URL('../public/ruta.png', import.meta.url))
   const icon = readFileSync(new URL('../public/rutaico.png', import.meta.url))
-  assert.equal(createHash('sha256').update(logo).digest('hex'), 'ee3799d2d1aaee46fa175107f62c1cf659e79e4df9d05c3739e08dea51f15d79')
+  assert.equal(createHash('sha256').update(logo).digest('hex'), 'ca9b5de2bae516eaf5ff99b70771b2d171224e4993964095f6c07d37e808250f')
   assert.equal(createHash('sha256').update(icon).digest('hex'), '2a74a957e8d152180026346e85d573f789a12335bccdd6e687ec6605a60f82bc')
   const header = readFileSync(new URL('../features/storefront/screens/RiderApp.tsx', import.meta.url), 'utf8')
   const marks = readFileSync(new URL('../features/brand/marks.tsx', import.meta.url), 'utf8')

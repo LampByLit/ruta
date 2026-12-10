@@ -254,8 +254,8 @@ export default function RiderApp({ initialRide, initialServiceId }: { initialRid
       <div className="pointer-events-auto">
         {phase === 'choose' || phase === 'pin'
           ? <MapButton aria-label={t('nav.back')} onClick={() => dispatch({ type: 'back' })}><Icon.back className="size-5" /></MapButton>
-          : <Link href="/" aria-label="Ruta" className="press flex h-11 max-w-[60vw] items-center rounded-[14px] bg-white px-3 shadow-[0_1px_0_rgba(61,0,17,0.06),0_6px_16px_-6px_rgba(61,0,17,0.35)] outline-none focus-visible:ring-2 focus-visible:ring-tide">
-            <RutaLogo className="h-7" />
+          : <Link href="/" aria-label="Ruta" className="press inline-flex rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-tide">
+            <RutaLogo className="h-11" />
           </Link>}
       </div>
       <div className="pointer-events-auto"><RiderMenu identity={identity} fleetName={fleetName} /></div>
@@ -347,7 +347,7 @@ export default function RiderApp({ initialRide, initialServiceId }: { initialRid
       </RideTiles>
       <div className="mt-2 px-4 pt-1">
         <WhenSwitch when={flow.when} onNow={() => dispatch({ type: 'setWhen', when: null })} onSchedule={() => setWhenOpen(true)} />
-        <p className="mt-2 flex min-h-6 items-center gap-2 text-[13px] text-ink-2"><Icon.card className="size-4 shrink-0" /><span className="truncate">{saved.card ? `${cardName(saved.card)} · charged after the ride` : identity ? 'Card, after your driver is assigned' : 'Pay after your driver is assigned'}</span></p>
+        <p className="mt-2 flex min-h-6 items-start gap-2 text-[13px] text-ink-2"><Icon.card className="mt-0.5 size-4 shrink-0" /><span>{saved.card ? `${cardName(saved.card)} · charged after the ride` : t('ride.payDriver')}</span></p>
         {flow.error && <p role="alert" className="pb-1 text-[14px] text-alert">{flow.error}</p>}
         <Button size="lg" className="mt-2 w-full" disabled={!selected || phase === 'requesting' || !selected.readiness?.bookingEnabled} onClick={() => void request()}>
           {phase === 'requesting' ? <><Spinner className="size-5" />Requesting…</> : <>

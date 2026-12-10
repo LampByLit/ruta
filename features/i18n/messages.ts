@@ -83,6 +83,7 @@ const en = {
   'account.cardRemoveFailed': 'The card couldn’t be removed. Try again.',
   'account.cardOnFile': 'Fares are charged to this card when each ride ends, and a cancellation fee if you cancel late.',
   'account.cardOffer': 'Save a card and fares are charged when each ride ends.',
+  'ride.payDriver': 'Pay your driver directly. This service is free for passengers.',
 } as const
 
 const es: { [K in keyof typeof en]: string } = {
@@ -169,6 +170,7 @@ const es: { [K in keyof typeof en]: string } = {
   'account.cardRemoveFailed': 'No se pudo quitar la tarjeta. Inténtalo de nuevo.',
   'account.cardOnFile': 'El viaje se cobra a esta tarjeta al terminar, y una tarifa de cancelación si cancelas tarde.',
   'account.cardOffer': 'Guarda una tarjeta y el viaje se cobra al terminar.',
+  'ride.payDriver': 'Paga a tu conductor directamente. Este servicio es gratis para los pasajeros.',
 }
 
 export type MessageKey = keyof typeof en
